@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salchipollo · Punto de Venta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --crema: #FBF3E4;
+    --papel: #FFFDF8;
+    --carbon: #2C221B;
+    --carbon-suave:#6b5f52;
+    --mostaza: #E8A33D;
+    --mostaza-oscuro:#c98620;
+    --tomate: #C0392B;
+    --tomate-oscuro:#a12e21;
+    --salsa: #5B8C5A;
+    --linea: #e8ddc9;
+    --sombra: 0 10px 30px rgba(44,34,27,0.12);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--crema);
+    color:var(--carbon);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{font-family:'Fredoka',sans-serif;}
+  .mono{font-family:'Space Mono',monospace;}
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 28px;
+    background:var(--carbon);
+    color:var(--crema);
+  }
+  .marca{display:flex;align-items:center;gap:12px;}
+  .marca .icono{
+    font-size:28px;
+    display:flex;gap:2px;
+  }
+  .marca h1{font-size:22px;margin:0;letter-spacing:0.3px;color:#fff;}
+  .marca span.sub{display:block;font-size:12px;color:#c8bdae;font-weight:500;}
+  .estado{
+    font-size:12px;padding:6px 12px;border-radius:20px;
+    display:flex;align-items:center;gap:6px;font-weight:600;
+    background:rgba(255,255,255,0.08);
+  }
+  .punto{width:8px;height:8px;border-radius:50%;background:#e0a94a;}
+  .estado.ok .punto{background:var(--salsa);}
+  .estado.demo .punto{background:var(--mostaza);}
+
+  /* ---------- Layout ---------- */
+  .app{
+    display:grid;
+    grid-template-columns:1fr 380px;
+    gap:24px;
+    padding:24px 28px 60px;
+    max-width:1300px;
+    margin:0 auto;
+    align-items:start;
+  }
+  @media (max-width:920px){
+    .app{grid-template-columns:1fr;}
+  }
+
+  /* ---------- Filtros ---------- */
+  .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;}
+  .chip{
+    padding:7px 16px;border-radius:20px;border:1.5px solid var(--linea);
+    background:var(--papel);font-size:13px;font-weight:600;cursor:pointer;
+    color:var(--carbon-suave);transition:.15s;
+  }
+  .chip:hover{border-color:var(--mostaza);}
+  .chip.activo{background:var(--carbon);color:#fff;border-color:var(--carbon);}
+
+  /* ---------- Grid productos ---------- */
+  .grid-productos{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
+    gap:16px;
+  }
+  .card{
+    background:var(--papel);
+    border:1px solid var(--linea);
+    border-radius:16px;
+    padding:16px;
+    box-shadow:var(--sombra);
+    display:flex;flex-direction:column;gap:10px;
+    position:relative;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .card:hover{transform:translateY(-3px);}
+  .card .cat{
+    font-size:11px;text-transform:uppercase;letter-spacing:0.6px;
+    color:var(--mostaza-oscuro);font-weight:700;
+  }
+  .card h3{margin:0;font-size:17px;line-height:1.25;}
+  .card .precio{font-size:20px;font-weight:700;color:var(--tomate);}
+  .card .precio::before{content:"S/ ";font-size:13px;color:var(--carbon-suave);font-weight:600;}
+  .card .fila-acciones{display:flex;align-items:center;gap:8px;margin-top:auto;}
+  .stepper{
+    display:flex;align-items:center;border:1.5px solid var(--linea);border-radius:10px;overflow:hidden;
+  }
+  .stepper button{
+    width:28px;height:32px;border:none;background:var(--crema);cursor:pointer;font-size:16px;font-weight:700;color:var(--carbon);
+  }
+  .stepper span{width:28px;text-align:center;font-weight:700;font-size:14px;}
+  .btn-agregar{
+    flex:1;background:var(--tomate);color:#fff;border:none;border-radius:10px;
+    padding:8px 10px;font-weight:700;cursor:pointer;font-size:13px;
+    transition:.15s;
+  }
+  .btn-agregar:hover{background:var(--tomate-oscuro);}
+  .btn-quitar-prod{
+    position:absolute;top:10px;right:10px;background:none;border:none;color:#c9bda9;
+    cursor:pointer;font-size:14px;
+  }
+  .btn-quitar-prod:hover{color:var(--tomate);}
+
+  /* ---------- Agregar producto ---------- */
+  .panel-admin{
+    margin-top:26px;background:var(--papel);border:1px dashed var(--linea);border-radius:16px;padding:18px;
+  }
+  .panel-admin summary{cursor:pointer;font-weight:700;font-family:'Fredoka',sans-serif;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px;}
+  .panel-admin summary::-webkit-details-marker{display:none;}
+  .panel-admin summary::before{content:"+";display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;background:var(--mostaza);color:#fff;border-radius:50%;font-size:16px;}
+  .panel-admin[open] summary::before{content:"–";}
+  .form-producto{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;}
+  .form-producto input,.form-producto select{
+    flex:1;min-width:130px;padding:10px 12px;border:1.5px solid var(--linea);border-radius:10px;font-family:'Inter';font-size:14px;background:#fff;
+  }
+  .form-producto button{
+    background:var(--carbon);color:#fff;border:none;border-radius:10px;padding:10px 20px;font-weight:700;cursor:pointer;
+  }
+
+  /* ---------- Ticket / carrito ---------- */
+  .ticket{
+    background:var(--papel);
+    border-radius:4px;
+    box-shadow:var(--sombra);
+    position:relative;
+    padding:22px 22px 0;
+    border:1px solid var(--linea);
+  }
+  .ticket-cabecera{text-align:center;border-bottom:2px dashed var(--linea);padding-bottom:14px;margin-bottom:10px;}
+  .ticket-cabecera h2{margin:0 0 2px;font-size:18px;}
+  .ticket-cabecera small{color:var(--carbon-suave);font-size:11px;}
+  .ticket-items{min-height:80px;max-height:290px;overflow-y:auto;padding-bottom:10px;}
+  .item-ticket{
+    display:flex;justify-content:space-between;align-items:center;gap:8px;
+    padding:8px 0;border-bottom:1px dotted var(--linea);font-size:13.5px;
+  }
+  .item-ticket .nombre-it{font-weight:600;}
+  .item-ticket .qty-it{color:var(--carbon-suave);font-size:12px;}
+  .item-ticket .quitar-it{background:none;border:none;color:#c9bda9;cursor:pointer;font-size:13px;margin-left:6px;}
+  .item-ticket .quitar-it:hover{color:var(--tomate);}
+  .vacio-ticket{
+    text-align:center;color:var(--carbon-suave);font-size:13px;padding:30px 10px;
+  }
+  .monto-adicional{
+    display:flex;gap:6px;padding:10px 0;border-top:1px dashed var(--linea);
+  }
+  .monto-adicional input{
+    border:1.5px solid var(--linea);border-radius:8px;padding:7px 8px;font-size:12.5px;font-family:'Inter';background:#fff;
+  }
+  .monto-adicional input[type="number"]{flex:1;min-width:0;}
+  .monto-adicional button{
+    background:var(--carbon);color:#fff;border:none;border-radius:8px;padding:0 12px;font-weight:700;font-size:12.5px;cursor:pointer;
+  }
+  .monto-adicional button:hover{background:#463c33;}
+  .item-ticket.adicional .nombre-it{color:var(--carbon-suave);font-style:italic;}
+
+  .ticket-totales{border-top:2px dashed var(--linea);padding:14px 0;}
+  .fila-total{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px;color:var(--carbon-suave);}
+  .fila-total.grande{font-size:24px;font-weight:700;color:var(--carbon);margin-top:6px;}
+  .btn-cobrar{
+    width:100%;padding:16px;background:var(--salsa);color:#fff;border:none;border-radius:12px;
+    font-size:16px;font-weight:700;cursor:pointer;margin:6px 0 22px;font-family:'Fredoka',sans-serif;
+    transition:.15s;
+  }
+  .btn-cobrar:hover{background:#4a7549;}
+  .btn-cobrar:disabled{background:#cfcabf;cursor:not-allowed;}
+  .ticket::after{
+    content:"";
+    display:block;
+    height:14px;
+    background:
+      radial-gradient(circle at 8px 0, transparent 7px, var(--crema) 7.5px) repeat-x;
+    background-size:16px 14px;
+    margin:0 -1px;
+  }
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--carbon);color:#fff;padding:14px 22px;border-radius:12px;font-weight:600;font-size:14px;
+    box-shadow:var(--sombra);opacity:0;pointer-events:none;transition:.25s;z-index:50;
+    display:flex;align-items:center;gap:10px;
+  }
+  .toast.mostrar{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast.error{background:var(--tomate-oscuro);}
+
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-thumb{background:var(--linea);border-radius:10px;}
+
+  @media(prefers-reduced-motion: reduce){
+    *{transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="marca">
+    <span class="icono">🌭🍗</span>
+    <div>
+      <h1>Salchipollo</h1>
+      <span class="sub">Punto de venta</span>
+    </div>
+  </div>
+  <div class="estado demo" id="estadoConexion">
+    <span class="punto"></span>
+    <span id="textoEstado">Cargando…</span>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- Columna de productos -->
+  <div>
+    <div class="filtros" id="filtros"></div>
+    <div class="grid-productos" id="gridProductos"></div>
+
+    <details class="panel-admin">
+      <summary>Agregar producto nuevo</summary>
+      <form class="form-producto" id="formProducto">
+        <input type="text" id="nombreProd" placeholder="Nombre (ej. Salchipollo especial)" required>
+        <input type="number" id="precioProd" placeholder="Precio S/" step="0.10" min="0" required>
+        <input type="text" id="categoriaProd" placeholder="Categoría (ej. Combos)">
+        <button type="submit">Guardar en Sheets</button>
+      </form>
+    </details>
+  </div>
+
+  <!-- Ticket / carrito -->
+  <div class="ticket">
+    <div class="ticket-cabecera">
+      <h2>Boleta de venta</h2>
+      <small id="numeroTicket">Ticket #000000</small>
+    </div>
+
+    <div class="ticket-items mono" id="ticketItems">
+      <div class="vacio-ticket">Agrega productos para armar la venta</div>
+    </div>
+
+    <div class="monto-adicional">
+      <input type="number" id="montoAdicional" placeholder="Monto adicional S/" step="0.10">
+      <button type="button" id="btnAgregarAdicional">Agregar</button>
+    </div>
+
+    <div class="ticket-totales">
+      <div class="fila-total"><span>Ítems</span><span id="totalItems" class="mono">0</span></div>
+      <div class="fila-total grande"><span>Total</span><span id="totalVenta" class="mono">S/ 0.00</span></div>
+
+      <button class="btn-cobrar" id="btnCobrar" disabled>Cobrar venta</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   CONFIGURACIÓN
+   Pega aquí la URL de tu Apps Script desplegado como
+   "Aplicación web" (ver instrucciones en Code.gs / README).
+   Si la dejas vacía, el sistema funciona con datos de ejemplo
+   guardados solo en el navegador (no en Sheets).
+========================================================= */
+const API_URL = "https://script.google.com/macros/s/AKfycbyK1ehtH7G30hIHg9bttCOOOlYIBslF52X-blB3lmQcqNmaakR4ONitaxg4lWmmqW6uPA/exec";
+
+// Datos de demostración (se usan si no hay API_URL configurada
+// o si falla la conexión con Sheets)
+const PRODUCTOS_DEMO = [
+  { id: 'd1', nombre: 'Salchipollo clásico', precio: 12, categoria: 'Combos' },
+  { id: 'd2', nombre: 'Salchipapa simple', precio: 8, categoria: 'Combos' },
+  { id: 'd3', nombre: 'Alitas BBQ (6u)', precio: 15, categoria: 'Pollo' },
+  { id: 'd4', nombre: 'Chicha morada', precio: 4, categoria: 'Bebidas' },
+  { id: 'd5', nombre: 'Gaseosa personal', precio: 3.5, categoria: 'Bebidas' }
+];
+
+let productos = [];
+let carrito = {}; // { id: { producto, cantidad } }
+let categoriaActiva = 'Todas';
+let usandoSheets = false;
+
+const $ = (sel) => document.querySelector(sel);
+const gridProductos = $('#gridProductos');
+const filtrosEl = $('#filtros');
+const ticketItemsEl = $('#ticketItems');
+const totalVentaEl = $('#totalVenta');
+const totalItemsEl = $('#totalItems');
+const btnCobrar = $('#btnCobrar');
+const estadoEl = $('#estadoConexion');
+const textoEstadoEl = $('#textoEstado');
+const numeroTicketEl = $('#numeroTicket');
+
+function formatoMoneda(n){
+  return 'S/ ' + n.toFixed(2);
+}
+
+function mostrarToast(mensaje, esError=false){
+  const t = $('#toast');
+  t.textContent = mensaje;
+  t.classList.toggle('error', esError);
+  t.classList.add('mostrar');
+  clearTimeout(mostrarToast._timer);
+  mostrarToast._timer = setTimeout(() => t.classList.remove('mostrar'), 2800);
+}
+
+function numeroTicketAleatorio(){
+  return 'Ticket #' + String(Math.floor(100000 + Math.random()*900000));
+}
+
+// ---------- Carga de productos ----------
+
+async function cargarProductos(){
+  if (!API_URL){
+    productos = PRODUCTOS_DEMO;
+    usandoSheets = false;
+    actualizarEstado();
+    renderTodo();
+    return;
+  }
+  try{
+    const res = await fetch(`${API_URL}?action=getProductos`);
+    const data = await res.json();
+    if (data.ok){
+      productos = data.productos;
+      usandoSheets = true;
+    } else {
+      throw new Error(data.error || 'Respuesta no válida');
+    }
+  } catch(err){
+    console.warn('No se pudo conectar a Sheets, usando datos de ejemplo:', err);
+    productos = PRODUCTOS_DEMO;
+    usandoSheets = false;
+  }
+  actualizarEstado();
+  renderTodo();
+}
+
+function actualizarEstado(){
+  estadoEl.classList.toggle('ok', usandoSheets);
+  estadoEl.classList.toggle('demo', !usandoSheets);
+  textoEstadoEl.textContent = usandoSheets ? 'Conectado a Sheets' : 'Modo demo (sin Sheets)';
+}
+
+function renderTodo(){
+  renderFiltros();
+  renderProductos();
+  renderTicket();
+}
+
+// ---------- Filtros ----------
+
+function renderFiltros(){
+  const categorias = ['Todas', ...new Set(productos.map(p => p.categoria || 'General'))];
+  filtrosEl.innerHTML = '';
+  categorias.forEach(cat => {
+    const chip = document.createElement('button');
+    chip.className = 'chip' + (cat === categoriaActiva ? ' activo' : '');
+    chip.textContent = cat;
+    chip.onclick = () => { categoriaActiva = cat; renderFiltros(); renderProductos(); };
+    filtrosEl.appendChild(chip);
+  });
+}
+
+// ---------- Productos ----------
+
+function renderProductos(){
+  gridProductos.innerHTML = '';
+  const visibles = productos.filter(p =>
+    categoriaActiva === 'Todas' || (p.categoria || 'General') === categoriaActiva
+  );
+
+  if (visibles.length === 0){
+    gridProductos.innerHTML = '<p style="color:var(--carbon-suave)">No hay productos en esta categoría todavía.</p>';
+    return;
+  }
+
+  visibles.forEach(p => {
+    const cantidadActual = carrito[p.id]?.cantidad || 0;
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <button class="btn-quitar-prod" title="Eliminar producto" data-id="${p.id}">✕</button>
+      <span class="cat">${p.categoria || 'General'}</span>
+      <h3>${p.nombre}</h3>
+      <span class="precio">${p.precio.toFixed(2)}</span>
+      <div class="fila-acciones">
+        <div class="stepper">
+          <button data-accion="restar" data-id="${p.id}">–</button>
+          <span data-cantidad="${p.id}">${cantidadActual}</span>
+          <button data-accion="sumar" data-id="${p.id}">+</button>
+        </div>
+        <button class="btn-agregar" data-accion="agregar" data-id="${p.id}">Agregar</button>
+      </div>
+    `;
+    gridProductos.appendChild(card);
+  });
+}
+
+gridProductos.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const id = btn.dataset.id;
+
+  if (btn.classList.contains('btn-quitar-prod')){
+    eliminarProducto(id);
+    return;
+  }
+
+  const accion = btn.dataset.accion;
+  const producto = productos.find(p => p.id === id);
+  if (!producto) return;
+
+  if (accion === 'sumar' || accion === 'agregar'){
+    if (!carrito[id]) carrito[id] = { producto, cantidad: 0 };
+    carrito[id].cantidad += 1;
+  } else if (accion === 'restar'){
+    if (carrito[id]){
+      carrito[id].cantidad -= 1;
+      if (carrito[id].cantidad <= 0) delete carrito[id];
+    }
+  }
+  const span = gridProductos.querySelector(`[data-cantidad="${id}"]`);
+  if (span) span.textContent = carrito[id]?.cantidad || 0;
+  renderTicket();
+});
+
+// ---------- Monto adicional (para sacar la cuenta) ----------
+
+$('#btnAgregarAdicional').addEventListener('click', () => {
+  const montoInput = $('#montoAdicional');
+  const monto = parseFloat(montoInput.value);
+
+  if (isNaN(monto) || monto === 0) {
+    mostrarToast('Escribe un monto válido.', true);
+    return;
+  }
+
+  const idExtra = 'extra-' + Date.now();
+  carrito[idExtra] = {
+    producto: { id: idExtra, nombre: 'Monto adicional', precio: monto, esAdicional: true },
+    cantidad: 1
+  };
+
+  montoInput.value = '';
+  renderTicket();
+});
+
+// ---------- Ticket / carrito ----------
+
+function renderTicket(){
+  const items = Object.values(carrito);
+  if (items.length === 0){
+    ticketItemsEl.innerHTML = '<div class="vacio-ticket">Agrega productos para armar la venta</div>';
+    totalVentaEl.textContent = formatoMoneda(0);
+    totalItemsEl.textContent = '0';
+    btnCobrar.disabled = true;
+    return;
+  }
+
+  ticketItemsEl.innerHTML = '';
+  let total = 0;
+  let totalItems = 0;
+
+  items.forEach(({producto, cantidad}) => {
+    const subtotal = producto.precio * cantidad;
+    total += subtotal;
+    totalItems += cantidad;
+    const fila = document.createElement('div');
+    fila.className = 'item-ticket' + (producto.esAdicional ? ' adicional' : '');
+    fila.innerHTML = producto.esAdicional ? `
+      <div>
+        <div class="nombre-it">${producto.nombre}</div>
+      </div>
+      <div style="display:flex;align-items:center;">
+        <span>${formatoMoneda(subtotal)}</span>
+        <button class="quitar-it" data-id="${producto.id}" title="Quitar del carrito">✕</button>
+      </div>
+    ` : `
+      <div>
+        <div class="nombre-it">${producto.nombre}</div>
+        <div class="qty-it">${cantidad} × ${formatoMoneda(producto.precio)}</div>
+      </div>
+      <div style="display:flex;align-items:center;">
+        <span>${formatoMoneda(subtotal)}</span>
+        <button class="quitar-it" data-id="${producto.id}" title="Quitar del carrito">✕</button>
+      </div>
+    `;
+    ticketItemsEl.appendChild(fila);
+  });
+
+  totalVentaEl.textContent = formatoMoneda(total);
+  totalItemsEl.textContent = totalItems;
+  btnCobrar.disabled = false;
+}
+
+ticketItemsEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('.quitar-it');
+  if (!btn) return;
+  delete carrito[btn.dataset.id];
+  const span = gridProductos.querySelector(`[data-cantidad="${btn.dataset.id}"]`);
+  if (span) span.textContent = 0;
+  renderTicket();
+});
+
+// ---------- Cobrar venta ----------
+
+btnCobrar.addEventListener('click', async () => {
+  const items = Object.values(carrito).map(({producto, cantidad}) => ({
+    id: producto.id,
+    nombre: producto.nombre,
+    precio: producto.precio,
+    cantidad,
+    esAdicional: !!producto.esAdicional
+  }));
+  const total = items.reduce((acc, it) => acc + it.precio * it.cantidad, 0);
+
+  // Resumen legible para la columna "Detalle" en Sheets,
+  // ej: "3x Salchipollo (S/18.00), Adicional: Delivery (S/5.00)"
+  const resumen = items.map(it =>
+    it.esAdicional
+      ? `${it.nombre} (${formatoMoneda(it.precio * it.cantidad)})`
+      : `${it.cantidad}x ${it.nombre} (${formatoMoneda(it.precio * it.cantidad)})`
+  ).join(', ');
+
+  btnCobrar.disabled = true;
+  btnCobrar.textContent = 'Guardando…';
+
+  try {
+    if (API_URL){
+      await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // evita preflight CORS
+        body: JSON.stringify({ action: 'guardarVenta', items, total, resumen })
+      });
+    }
+    mostrarToast(`Venta registrada: ${formatoMoneda(total)}`);
+  } catch (err){
+    console.warn(err);
+    mostrarToast('La venta se cobró, pero no se pudo guardar en Sheets.', true);
+  }
+
+  carrito = {};
+  numeroTicketEl.textContent = numeroTicketAleatorio();
+  renderProductos();
+  renderTicket();
+  btnCobrar.textContent = 'Cobrar venta';
+});
+
+// ---------- Agregar producto ----------
+
+$('#formProducto').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const nombre = $('#nombreProd').value.trim();
+  const precio = parseFloat($('#precioProd').value);
+  const categoria = $('#categoriaProd').value.trim() || 'General';
+  if (!nombre || isNaN(precio)) return;
+
+  const nuevo = { id: 'local-' + Date.now(), nombre, precio, categoria };
+
+  if (API_URL){
+    try {
+      await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'addProducto', nombre, precio, categoria })
+      });
+      mostrarToast('Producto guardado en Sheets ✔');
+      await cargarProductos();
+    } catch (err){
+      console.warn(err);
+      productos.push(nuevo);
+      mostrarToast('No se pudo conectar a Sheets; se agregó solo localmente.', true);
+      renderTodo();
+    }
+  } else {
+    productos.push(nuevo);
+    mostrarToast('Producto agregado (modo demo, no se guarda en Sheets).');
+    renderTodo();
+  }
+
+  e.target.reset();
+});
+
+// ---------- Eliminar producto ----------
+
+async function eliminarProducto(id){
+  if (!confirm('¿Eliminar este producto del catálogo?')) return;
+  delete carrito[id];
+
+  if (API_URL && !String(id).startsWith('local-')){
+    try {
+      await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'eliminarProducto', id })
+      });
+    } catch(err){
+      console.warn(err);
+    }
+  }
+  productos = productos.filter(p => p.id !== id);
+  renderTodo();
+}
+
+// ---------- Inicio ----------
+numeroTicketEl.textContent = numeroTicketAleatorio();
+cargarProductos();
+</script>
+</body>
+</html>
